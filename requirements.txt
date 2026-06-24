@@ -1,0 +1,10 @@
+# --- Runtime dependencies (Folio) ---
+pywebview>=5.0           # GUI: системный webview (WKWebView/macOS, WebView2/Windows) + JS-мост
+Pillow>=10.0.0           # image loading, thumbnails, transforms, page composition
+img2pdf>=0.5.0           # lossless image -> PDF embedding
+pypdf>=4.0.0             # per-page (lossless) merge / write PDF metadata
+# Фронтенд (Vue 3 + Vite) живёт в webui/ и собирается отдельно (npm).
+
+# --- Dev / build (install manually, not required at runtime) ---
+# pyinstaller>=6.0.0      # build .exe (Windows) / .app (macOS)
+# pytest                  # test runner
