@@ -4,9 +4,9 @@
 
 <img src="assets/icon.png" width="128" alt="Folio" />
 
-Cross-platform (Windows / macOS) desktop application for converting images to multi-page PDF
+Cross-platform (macOS / Windows / Linux) desktop application for converting images to multi-page PDF
 with advanced settings. UI — **Vue 3 SPA in the system webview** (PyWebView: WKWebView/macOS,
-WebView2/Windows), backend and processing — Python.
+WebView2/Windows, WebKitGTK/Linux), backend and processing — Python.
 
 </div>
 
@@ -25,45 +25,111 @@ WebView2/Windows), backend and processing — Python.
 - 🌙 **UX:** background processing with a **Cancel** button and progress bar; dark theme by default
   (System / Dark / Light switching); **settings and theme are remembered** between launches.
 
-## 🚀 Installation & Running
+## 🌿 Repository layout (branches)
+
+The shared application code lives on **`master`**. The OS-specific packaging (build script,
+PyInstaller spec, icon tooling) lives on one branch per OS:
+
+| Branch | Build from | Produces |
+|--------|-----------|----------|
+| `master` | — (source of truth: app code, tests, docs) | — |
+| `macos` | `./build.sh` | `dist/Folio.app` |
+| `windows` | `.\build.ps1` | `dist\Folio\Folio.exe` |
+| `linux` | `./build.sh` | `dist/Folio/Folio` |
+
+To **develop**, work on `master`. To **build**, check out your OS branch (it is `master` plus that
+OS's build files). Maintainers propagate code changes with `git checkout <os> && git merge master`
+(see [Maintainer workflow](#-maintainer-workflow)).
+
+## 🚀 Development
+
+Development uses the same code on every OS — only the shell commands differ.
+
+### macOS / Linux
 
 ```bash
-# 1) Python dependencies
 python3.11 -m venv .venv
-source .venv/bin/activate        # macOS/Linux  (Windows: .venv\Scripts\activate)
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# 2) Frontend (Vue 3 + Vite)
-cd webui && npm install && cd ..
-
-# 3) Run (loads the built SPA from webui/dist)
-.venv/bin/python main.py
+cd webui && npm install && cd ..        # frontend deps (Vue 3 + Vite)
+.venv/bin/python main.py                # loads the built SPA from webui/dist
 ```
 
-> 💡 **Frontend hot-reload dev:** run `cd webui && npm run dev` in one terminal, then
-> `IMG2PDF_DEV=1 .venv/bin/python main.py` in another. The window connects to Vite at http://localhost:5173.
+On **Linux**, PyWebView needs a GTK/WebKit backend plus system libraries:
+
+```bash
+pip install "pywebview[gtk]"
+# Debian/Ubuntu system packages:
+sudo apt install python3-gi gir1.2-webkit2-4.1 libcairo2-dev
+```
+
+### Windows (PowerShell)
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt          # also pulls pythonnet for the WebView2 backend
+cd webui; npm install; cd ..
+.venv\Scripts\python main.py
+```
+
+> Windows uses the **WebView2** runtime (pre-installed on Windows 11 and current Windows 10; otherwise
+> install Microsoft Edge WebView2 Runtime).
+
+> 💡 **Frontend hot-reload:** run `cd webui && npm run dev` in one terminal, then start the app with
+> the `IMG2PDF_DEV=1` environment variable set (macOS/Linux: `IMG2PDF_DEV=1 .venv/bin/python main.py`;
+> Windows PowerShell: `$env:IMG2PDF_DEV=1; .venv\Scripts\python main.py`). The window connects to Vite
+> at http://localhost:5173.
 
 ## 📦 Building a distributable bundle
 
-The project includes a build script that handles icon generation, frontend compilation, and PyInstaller in one step:
+PyInstaller builds a bundle for the OS it runs on — **build each platform on that platform**. Check out
+your OS branch and run its script. (`pyinstaller` is a build-only tool: `pip install pyinstaller`.)
+
+### macOS — branch `macos`
 
 ```bash
-./build.sh
+git checkout macos
+./build.sh                # icon.icns → frontend → PyInstaller
 ```
 
-Output: **`dist/Folio.app`** (macOS).
+Output: **`dist/Folio.app`**.
 
-> ⚠️ On first launch Gatekeeper may require approval (right-click → "Open"). For public distribution the app must be signed and notarised.
+> ⚠️ On first launch Gatekeeper may require approval (right-click → "Open"). For public distribution
+> the app must be signed and notarised.
 
-**Manual steps (if needed):**
+### Windows — branch `windows`
+
+```powershell
+git checkout windows
+.\build.ps1               # icon.ico → frontend → PyInstaller
+```
+
+Output: **`dist\Folio\Folio.exe`** (onedir folder).
+
+### Linux — branch `linux`
+
 ```bash
-bash assets/build_icns.sh            # rebuild icon.icns from icon.png
-cd webui && npm run build && cd ..   # build the frontend
-.venv/bin/pyinstaller image2pdf.spec # package the app
+git checkout linux
+./build.sh                # frontend → PyInstaller
 ```
 
-The spec bundles the compiled SPA (`webui/dist`) and pywebview (+pyobjc on macOS), builds in
-onedir mode. The system webview (WKWebView / WebView2) is provided by the OS — build on the OS you are targeting.
+Output: **`dist/Folio/Folio`** (onedir folder).
+
+## 🔧 Maintainer workflow
+
+All application code is edited on `master`; the OS branches only add build files. After changing code:
+
+```bash
+git checkout master
+# ...commit your changes...
+git checkout macos   && git merge master
+git checkout windows && git merge master
+git checkout linux   && git merge master
+```
+
+Merges stay conflict-free because the build files (`build.sh` / `build.ps1` / `image2pdf.spec` /
+icon tooling) exist only on the OS branches — `master` never touches them.
 
 ## 🏗️ Architecture
 

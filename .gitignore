@@ -13,6 +13,10 @@ build/
 dist/
 *.manifest
 
+# Generated icons (built from assets/icon.png by the OS build scripts)
+assets/icon.icns
+assets/icon.ico
+
 # Frontend (Vue/Vite)
 webui/node_modules/
 webui/dist/
